@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeuSite v2 — Login & Painel</title>
+<style>
+  :root {
+    --bg1:#0f0c29; --bg2:#302b63; --bg3:#24243e;
+    --card:rgba(255,255,255,0.07);
+    --border:rgba(255,255,255,0.12);
+    --text:#eee; --muted:#aab;
+    --accent:#e94560; --accent2:#f39c12;
+    --ok:#27ae60; --err:#e94560;
+    --primary:#0f3460;
+  }
+  body.light {
+    --bg1:#e0eafc; --bg2:#cfdef3; --bg3:#f5f7fa;
+    --card:rgba(255,255,255,0.7);
+    --border:rgba(0,0,0,0.1);
+    --text:#222; --muted:#555;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+  body {
+    background: linear-gradient(-45deg, var(--bg1), var(--bg2), var(--bg3), var(--bg1));
+    background-size: 400% 400%;
+    animation: gradBG 18s ease infinite;
+    color: var(--text); min-height: 100vh;
+    transition: color .3s;
+  }
+  @keyframes gradBG {
+    0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%}
+  }
+  @keyframes pop { from{transform:scale(.95);opacity:0} to{transform:scale(1);opacity:1} }
+  @keyframes slideIn { from{transform:translateY(-20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 10px 16px; display: flex; gap: 8px; z-index: 100;
+    background: rgba(0,0,0,0.25); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); align-items:center;
+  }
+  body.light .topbar { background: rgba(255,255,255,0.5); }
+  .topbar .brand { font-weight:bold; margin-right:auto; font-size:18px; }
+  .topbar .brand span { color: var(--accent); }
+  .topbar .clock { font-size:13px; color:var(--muted); margin-right:12px; }
+  .topbar button {
+    background: var(--primary); color: #fff; border: none;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;
+    transition: all .2s; font-size:13px;
+  }
+  .topbar button:hover { background: var(--accent); transform: translateY(-1px); }
+  .topbar .iconbtn { padding:8px 10px; }
+
+  .container { max-width: 960px; margin: 80px auto 40px; padding: 16px; }
+  .card {
+    background: var(--card); padding: 28px; border-radius: 14px;
+    backdrop-filter: blur(14px); margin-bottom: 20px;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    animation: pop .25s ease;
+  }
+  h1, h2, h3 { color: var(--accent); margin-bottom: 14px; }
+  h1 { font-size: 28px; }
+  p { line-height: 1.6; }
+
+  .field { position: relative; margin: 8px 0; }
+  input, select, textarea {
+    width: 100%; padding: 11px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: rgba(0,0,0,0.25); color: var(--text);
+    font-size: 14px; transition: border .2s;
+  }
+  body.light input, body.light select, body.light textarea { background: rgba(255,255,255,0.6); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color: var(--accent); }
+  .field .eye { position:absolute; right:10px; top:50%; transform:translateY(-50%); cursor:pointer; user-select:none; font-size:18px; opacity:.7; }
+  .strength { height:4px; border-radius:2px; background:#333; margin-top:4px; overflow:hidden; }
+  .strength > div { height:100%; width:0; transition:all .3s; }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; padding: 12px 20px; border-radius: 8px;
+    cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;
+    transition: all .2s;
+  }
+  button.primary:hover { transform: translateY(-2px); box-shadow:0 6px 20px rgba(233,69,96,.4); }
+  button.small {
+    padding: 6px 10px; font-size: 12px; background: var(--primary);
+    color: #fff; border: none; border-radius: 5px; cursor: pointer; margin: 2px;
+    transition: all .2s;
+  }
+  button.small:hover { background: var(--accent); }
+  button.danger { background: var(--err); }
+
+  .hidden { display: none !important; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:600px){ .grid2{grid-template-columns:1fr} }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+  th { background: rgba(15,52,96,.6); color:#fff; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; display:inline-block; }
+  .b-master { background: #e94560; color: #fff; }
+  .b-admin { background: #f39c12; color: #fff; }
+  .b-editor { background: #3498db; color: #fff; }
+  .b-cliente { background: #27ae60; color: #fff; }
+  .b-block { background: #333; color: #fff; border:1px solid #e94560; }
+  tr.blocked-row td { opacity:.55; }
+
+  .legend { background: rgba(0,0,0,0.25); padding: 14px; border-radius: 8px; margin: 12px 0; font-size: 13px; line-height: 1.8; border-left:3px solid var(--accent); }
+  body.light .legend { background: rgba(0,0,0,0.05); }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 15px; flex-wrap: wrap; border-bottom:1px solid var(--border); }
+  .tabs button {
+    background: transparent; color: var(--text); border: none; padding: 10px 16px;
+    border-radius: 8px 8px 0 0; cursor: pointer; position:relative; font-weight:600;
+  }
+  .tabs button.active { background: var(--accent); color:#fff; }
+  .tab-count { background:var(--accent); color:#fff; border-radius:10px; padding:1px 7px; font-size:11px; margin-left:6px; }
+  .tabs button.active .tab-count { background:#fff; color:var(--accent); }
+
+  /* TOASTS */
+  #toasts { position:fixed; top:60px; right:16px; z-index:200; display:flex; flex-direction:column; gap:8px; }
+  .toast {
+    padding:12px 16px; border-radius:8px; color:#fff; font-weight:600; font-size:14px;
+    animation: slideIn .3s ease; box-shadow:0 6px 20px rgba(0,0,0,.3); min-width:220px;
+  }
+  .toast.ok { background: linear-gradient(135deg,#27ae60,#16a085); }
+  .toast.err { background: linear-gradient(135deg,#e94560,#c0392b); }
+  .toast.info { background: linear-gradient(135deg,#3498db,#2980b9); }
+
+  /* AVATAR */
+  .avatar {
+    width:36px; height:36px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:bold; font-size:14px; vertical-align:middle;
+  }
+  .avatar.lg { width:64px; height:64px; font-size:24px; }
+
+  /* MINECRAFT */
+  #game {
+    width: 100%; height: 480px; background: linear-gradient(#87CEEB 0%, #B0E0E6 60%, #DEB887 100%);
+    border-radius: 10px; position: relative; overflow: hidden; cursor: crosshair;
+    border:2px solid var(--border);
+  }
+  .block { position: absolute; width: 32px; height: 32px; }
+  .palette { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+  .palette div {
+    width: 44px; height: 44px; border: 2px solid var(--border); cursor: pointer;
+    border-radius: 6px; position:relative; transition:all .15s;
+    display:flex; align-items:flex-end; justify-content:center; font-size:10px; color:rgba(0,0,0,.5); padding-bottom:2px;
+  }
+  .palette div:hover { transform:translateY(-2px); }
+  .palette div.sel { border-color: var(--accent); box-shadow:0 0 12px var(--accent); }
+  .palette .key { position:absolute; top:2px; left:4px; font-size:9px; color:rgba(0,0,0,.6); font-weight:bold; }
+
+  a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:14px 0; }
+  .stat { background:rgba(0,0,0,.2); padding:14px; border-radius:8px; text-align:center; }
+  .stat .v { font-size:24px; font-weight:bold; color:var(--accent); }
+  .stat .l { font-size:12px; color:var(--muted); }
+  body.light .stat { background: rgba(0,0,0,0.04); }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body class="">
+
+<div class="topbar">
+  <div class="brand">Meu<span>Site</span></div>
+  <div class="clock" id="clock"></div>
+  <button class="iconbtn" onclick="toggleTheme()" title="Tema">🌓</button>
+  <button onclick="goto('home')">🏠 Início</button>
+  <button onclick="goto('client')">👤 Cliente</button>
+  <button onclick="goto('admin')">⚙️ Admin</button>
+  <button onclick="logout()" id="btnLogout" class="hidden danger">Sair</button>
+</div>
+
+<div id="toasts"></div>
+
+<div class="container">
+
+  <!-- HOME -->
+  <div id="page-home" class="card">
+    <h1>Bem-vindo ao <span style="color:var(--accent2)">MeuSite</span> 🚀</h1>
+    <p class="muted">Sistema de login com painel administrativo, controle de permissões, jogo Minecraft 2D e muito mais.</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="v" id="stUsers">0</div><div class="l">Usuários</div></div>
+      <div class="stat"><div class="v" id="stReqs">0</div><div class="l">Solicitações</div></div>
+      <div class="stat"><div class="v" id="stSup">0</div><div class="l">Mensagens</div></div>
+      <div class="stat"><div class="v" id="stBlocks">0</div><div class="l">Blocos no mundo</div></div>
+    </div>
+    <p>Status: <b id="status">Não logado</b></p>
+    <hr>
+    <p class="muted">💡 Dica: você pode usar o tema claro/escuro no botão 🌓 do topo.</p>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="page-login" class="card hidden">
+    <h2>🔐 Login</h2>
+    <div class="field"><input id="loginEmail" placeholder="Email" type="email" autocomplete="email"></div>
+    <div class="field">
+      <input id="loginPass" placeholder="Senha" type="password" autocomplete="current-password">
+      <span class="eye" onclick="togglePass('loginPass',this)">👁️</span>
+    </div>
+    <label class="muted"><input type="checkbox" id="rememberMe" style="width:auto;margin-right:6px"> Lembrar de mim</label>
+    <button class="primary" onclick="doLogin()">Entrar</button>
+    <p style="margin-top:15px" class="muted">
+      <a onclick="showForgot()">Esqueci a senha</a> · 
+      <a onclick="showRegister()">Cadastrar</a> · 
+      <a onclick="showSupport()">Suporte</a>
+    </p>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="page-register" class="card hidden">
+    <h2>📝 Cadastro de Cliente</h2>
+    <div class="field"><input id="regEmail" placeholder="Email" type="email"></div>
+    <div class="field">
+      <input id="regPass" placeholder="Senha" type="password" oninput="checkStrength(this.value)">
+      <span class="eye" onclick="togglePass('regPass',this)">👁️</span>
+      <div class="strength"><div id="strBar"></div></div>
+      <div class="muted" id="strTxt" style="font-size:11px;margin-top:3px"></div>
+    </div>
+    <button class="primary" onclick="doRegister()">Cadastrar</button>
+    <p style="margin-top:10px"><a onclick="goto('login')">← Voltar ao login</a></p>
+  </div>
+
+  <!-- FORGOT -->
+  <div id="page-forgot" class="card hidden">
+    <h2>🔑 Esqueci a Senha</h2>
+    <p class="muted">Informe seu email. Uma solicitação será enviada para o master redefinir sua senha.</p>
+    <div class="field"><input id="forgotEmail" placeholder="Seu email" type="email"></div>
+    <button class="primary" onclick="doForgot()">Enviar solicitação</button>
+    <p class="muted" style="margin-top:10px">Se o master esqueceu a senha, será enviado email para <b>josealbertovilelalopes.tic@gmail.com</b>.</p>
+    <p><a onclick="goto('login')">← Voltar</a></p>
+  </div>
+
+  <!-- SUPPORT -->
+  <div id="page-support" class="card hidden">
+    <h2>💬 Suporte — Falar com Master</h2>
+    <div class="field"><input id="supName" placeholder="Seu nome ou email"></div>
+    <div class="field"><textarea id="supMsg" rows="5" placeholder="Sua mensagem..."></textarea></div>
+    <button class="primary" onclick="doSupport()">Enviar mensagem</button>
+    <p style="margin-top:10px"><a onclick="goto('login')">← Voltar</a></p>
+  </div>
+
+  <!-- ÁREA DO CLIENTE -->
+  <div id="page-client" class="card hidden">
+    <div class="row" style="margin-bottom:14px">
+      <div class="avatar lg" id="cliAvatar"></div>
+      <div>
+        <h2 style="margin:0">Área do Cliente</h2>
+        <p class="muted">Bem-vindo, <b id="cliName"></b> · <span id="cliRoleBadge"></span></p>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="v" id="cliIP">...</div><div class="l">Seu IP</div></div>
+      <div class="stat"><div class="v" id="cliLast">-</div><div class="l">Último login</div></div>
+      <div class="stat"><div class="v" id="cliLogins">0</div><div class="l">Total logins</div></div>
+    </div>
+
+    <hr>
+    <h3>🔒 Mudar minha senha</h3>
+    <div class="grid2">
+      <div class="field">
+        <input id="newPassSelf" placeholder="Nova senha" type="password" oninput="checkStrength(this.value)">
+        <span class="eye" onclick="togglePass('newPassSelf',this)">👁️</span>
+        <div class="strength"><div id="strBar"></div></div>
+      </div>
+      <button class="primary" style="margin:0" onclick="changeMyPass()">Atualizar senha</button>
+    </div>
+
+    <hr>
+    <h3>🎮 Minecraft 2D</h3>
+    <p class="muted">Clique esquerdo = colocar · Clique direito = remover · Teclas 1-6 = trocar bloco</p>
+    <div class="palette" id="palette"></div>
+    <div id="game" oncontextmenu="return false"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="small" onclick="clearGame()">🗑️ Limpar mundo</button>
+      <button class="small" onclick="fillGround()">🌱 Gerar chão</button>
+      <span class="muted">Blocos: <b id="blockCount">0</b></span>
+    </div>
+  </div>
+
+  <!-- PAINEL ADMIN -->
+  <div id="page-admin" class="card hidden">
+    <div class="row" style="margin-bottom:14px">
+      <div class="avatar lg" id="admAvatar"></div>
+      <div>
+        <h2 style="margin:0">Painel Admin</h2>
+        <p class="muted">Logado como: <b id="admName"></b> <span id="admBadge"></span></p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <b>📋 Legendas de Permissões:</b><br>
+      <span class="badge b-master">MASTER</span> Acesso total: criar/deletar qualquer user, mudar categoria, resetar senha de todos, ver todas as senhas.<br>
+      <span class="badge b-admin">ADMIN</span> Cria editores e clientes (não master). Reseta senha de todos exceto master.<br>
+      <span class="badge b-editor">EDITOR</span> Reseta senha de clientes e outros editores (não admin/master).<br>
+      <span class="badge b-cliente">CLIENTE</span> Sem acesso ao painel.
+    </div>
+
+    <div class="tabs">
+      <button onclick="admTab('users')" id="t-users" class="active">👥 Usuários</button>
+      <button onclick="admTab('create')" id="t-create">➕ Criar</button>
+      <button onclick="admTab('reqs')" id="t-reqs">🔑 Solicitações <span class="tab-count hidden" id="cnt-reqs">0</span></button>
+      <button onclick="admTab('sup')" id="t-sup">💬 Suporte <span class="tab-count hidden" id="cnt-sup">0</span></button>
+      <button onclick="admTab('log')" id="t-log">📜 Log</button>
+      <button onclick="admTab('backup')" id="t-backup">💾 Backup</button>
+    </div>
+
+    <div id="tab-users">
+      <div class="field"><input id="userSearch" placeholder="🔍 Buscar por email ou categoria..." oninput="renderUsers()"></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th></th><th>Email</th><th>Categoria</th><th>Status</th><th>Senha</th><th>IP</th><th>Logins</th><th>Ações</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-create" class="hidden">
+      <h3>Criar Novo Usuário</h3>
+      <div class="grid2">
+        <div class="field"><input id="cEmail" placeholder="Email" type="email"></div>
+        <div class="field">
+          <input id="cPass" placeholder="Senha" type="text">
+          <span class="eye" onclick="genPass()" title="Gerar senha">🎲</span>
+        </div>
+      </div>
+      <select id="cRole">
+        <option value="cliente">Cliente</option>
+        <option value="editor">Editor</option>
+        <option value="admin">Admin</option>
+        <option value="master">Master</option>
+      </select>
+      <button class="primary" onclick="createUser()">Criar usuário</button>
+    </div>
+
+    <div id="tab-reqs" class="hidden">
+      <h3>Solicitações de Reset de Senha</h3>
+      <div id="reqsBody"></div>
+    </div>
+
+    <div id="tab-sup" class="hidden">
+      <h3>Mensagens de Suporte</h3>
+      <div id="supBody"></div>
+    </div>
+
+    <div id="tab-log" class="hidden">
+      <h3>Log de Atividades</h3>
+      <button class="small danger" onclick="clearLog()">Limpar log</button>
+      <div id="logBody" style="margin-top:10px"></div>
+    </div>
+
+    <div id="tab-backup" class="hidden">
+      <h3>Backup & Restauração</h3>
+      <p class="muted">Exporte todos os dados em JSON ou restaure de um backup.</p>
+      <div class="row" style="margin-top:14px">
+        <button class="small" onclick="exportDB()">⬇️ Exportar JSON</button>
+        <button class="small" onclick="document.getElementById('importFile').click()">⬆️ Importar JSON</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importDB(event)">
+        <button class="small danger" onclick="resetDB()">⚠️ Resetar tudo</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============== STORAGE ==============
+const DEFAULT_DB = () => ({
+  users: [{ email: 'josealbertovilelalopes.tic@gmail.com', pass: '12345678', role: 'master', ip: '', logins: 0, lastLogin: null }],
+  requests: [], support: [], emails: [], log: []
+});
+const DB = {
+  load() {
+    let d = localStorage.getItem('siteDB');
+    if (!d) { const x = DEFAULT_DB(); localStorage.setItem('siteDB', JSON.stringify(x)); return x; }
+    const p = JSON.parse(d);
+    // migrate
+    p.log = p.log || [];
+    p.users.forEach(u => { u.logins = u.logins || 0; u.lastLogin = u.lastLogin || null; u.blocked = u.blocked || false; });
+    return p;
+  },
+  save(d) { localStorage.setItem('siteDB', JSON.stringify(d)); }
+};
+let db = DB.load();
+let current = null;
+
+function logAct(action) {
+  db.log.unshift({ who: current ? current.email : 'anônimo', action, date: new Date().toLocaleString('pt-BR') });
+  if (db.log.length > 200) db.log.length = 200;
+  DB.save(db);
+}
+
+// ============== THEME ==============
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+
+// ============== CLOCK ==============
+function tickClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR'); }
+setInterval(tickClock,1000); tickClock();
+
+// ============== HELPERS ==============
+function avatar(email, size) {
+  const c = ['#e94560','#f39c12','#3498db','#27ae60','#9b59b6','#e67e22','#1abc9c'];
+  const h = [...email].reduce((a,b)=>a+b.charCodeAt(0),0);
+  return `<div class="avatar ${size==='lg'?'lg':''}" style="background:${c[h%c.length]}">${email[0].toUpperCase()}</div>`;
+}
+function setAvatar(id, email, lg) {
+  const el = document.getElementById(id);
+  const c = ['#e94560','#f39c12','#3498db','#27ae60','#9b59b6','#e67e22','#1abc9c'];
+  const h = [...email].reduce((a,b)=>a+b.charCodeAt(0),0);
+  el.style.background = c[h%c.length];
+  el.textContent = email[0].toUpperCase();
+}
+function togglePass(id, el) {
+  const i = document.getElementById(id);
+  i.type = i.type === 'password' ? 'text' : 'password';
+  el.textContent = i.type === 'password' ? '👁️' : '🙈';
+}
+function checkStrength(p) {
+  const bar = document.getElementById('strBar'), txt = document.getElementById('strTxt');
+  if (!bar) return;
+  let s = 0;
+  if (p.length >= 6) s++; if (p.length >= 10) s++;
+  if (/[A-Z]/.test(p)) s++; if (/[0-9]/.test(p)) s++; if (/[^a-zA-Z0-9]/.test(p)) s++;
+  const cols = ['#e94560','#e67e22','#f39c12','#27ae60','#16a085'];
+  const lbls = ['Muito fraca','Fraca','Razoável','Boa','Forte'];
+  bar.style.width = (s*20)+'%';
+  bar.style.background = cols[Math.max(0,s-1)] || '#333';
+  if (txt) txt.textContent = p ? lbls[Math.max(0,s-1)] : '';
+}
+function genPass() {
+  const c = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$';
+  let p = ''; for (let i=0;i<12;i++) p += c[Math.floor(Math.random()*c.length)];
+  document.getElementById('cPass').value = p;
+  toast('Senha gerada: ' + p, 'info');
+}
+
+// ============== IP ==============
+async function getIP() {
+  try { const r = await fetch('https://api.ipify.org?format=json'); const j = await r.json(); return j.ip; }
+  catch { return 'desconhecido'; }
+}
+
+// ============== NAVIGATION ==============
+const PAGES = ['home','login','register','forgot','support','client','admin'];
+function hideAll() { PAGES.forEach(p => document.getElementById('page-'+p).classList.add('hidden')); }
+function goto(p) {
+  hideAll();
+  if (p === 'client') {
+    if (!current) { showLogin('client'); return; }
+    document.getElementById('page-client').classList.remove('hidden');
+    loadClient();
+  } else if (p === 'admin') {
+    if (!current) { showLogin('admin'); return; }
+    if (current.role === 'cliente') { toast('Clientes não têm acesso ao painel admin.', 'err'); document.getElementById('page-home').classList.remove('hidden'); return; }
+    document.getElementById('page-admin').classList.remove('hidden');
+    loadAdmin();
+  } else {
+    document.getElementById('page-'+p).classList.remove('hidden');
+    if (p === 'home') updateHomeStats();
+  }
+  updateStatus();
+}
+let loginTarget = 'home';
+function showLogin(t) { loginTarget = t || 'home'; hideAll(); document.getElementById('page-login').classList.remove('hidden'); }
+function showRegister() { hideAll(); document.getElementById('page-register').classList.remove('hidden'); }
+function showForgot() { hideAll(); document.getElementById('page-forgot').classList.remove('hidden'); }
+function showSupport() { hideAll(); document.getElementById('page-support').classList.remove('hidden'); }
+
+function updateStatus() {
+  document.getElementById('status').textContent = current ? `${current.email} (${current.role})` : 'Não logado';
+  document.getElementById('btnLogout').classList.toggle('hidden', !current);
+}
+function updateHomeStats() {
+  document.getElementById('stUsers').textContent = db.users.length;
+  document.getElementById('stReqs').textContent = db.requests.length;
+  document.getElementById('stSup').textContent = db.support.length;
+  document.getElementById('stBlocks').textContent = (JSON.parse(localStorage.getItem('mcWorld')||'[]')).length;
+}
+
+// ============== AUTH ==============
+async function doLogin() {
+  const e = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  const u = db.users.find(x => x.email === e && x.pass === p);
+  if (!u) { toast('Email ou senha inválidos', 'err'); return; }
+  if (u.blocked) { toast('🚫 Usuário BLOCK — bloqueado pelo master', 'err'); return; }
+  current = u;
+  u.ip = await getIP();
+  u.logins = (u.logins||0) + 1;
+  u.lastLogin = new Date().toLocaleString('pt-BR');
+  if (document.getElementById('rememberMe').checked) localStorage.setItem('rememberEmail', e);
+  else localStorage.removeItem('rememberEmail');
+  logAct('Login realizado');
+  DB.save(db);
+  toast('Bem-vindo, ' + e + '!', 'ok');
+  goto(loginTarget === 'admin' && u.role !== 'cliente' ? 'admin' : 'client');
+}
+const rem = localStorage.getItem('rememberEmail');
+
+function doRegister() {
+  const e = document.getElementById('regEmail').value.trim().toLowerCase();
+  const p = document.getElementById('regPass').value;
+  if (!e || !p) return toast('Preencha todos os campos', 'err');
+  if (db.users.find(x => x.email === e)) return toast('Email já cadastrado', 'err');
+  db.users.push({ email: e, pass: p, role: 'cliente', ip: '', logins:0, lastLogin:null });
+  logAct('Cadastro novo cliente: ' + e);
+  DB.save(db);
+  toast('Cadastrado! Faça login.', 'ok');
+  goto('login');
+}
+
+function doForgot() {
+  const e = document.getElementById('forgotEmail').value.trim().toLowerCase();
+  if (!e) return toast('Informe email', 'err');
+  const u = db.users.find(x => x.email === e);
+  if (!u) return toast('Email não encontrado', 'err');
+  if (u.role === 'master') {
+    db.emails.push({ to: 'josealbertovilelalopes.tic@gmail.com', body: `Master ${e} solicitou reset de senha`, date: new Date().toLocaleString('pt-BR') });
+    toast('Email enviado para josealbertovilelalopes.tic@gmail.com', 'ok');
+  } else {
+    db.requests.push({ email: e, date: new Date().toLocaleString('pt-BR') });
+    toast('Solicitação enviada ao master.', 'ok');
+  }
+  logAct('Solicitou reset de senha: ' + e);
+  DB.save(db);
+  goto('login');
+}
+
+function doSupport() {
+  const n = document.getElementById('supName').value.trim();
+  const m = document.getElementById('supMsg').value.trim();
+  if (!n || !m) return toast('Preencha tudo', 'err');
+  db.support.push({ from: n, msg: m, date: new Date().toLocaleString('pt-BR') });
+  DB.save(db);
+  document.getElementById('supName').value = '';
+  document.getElementById('supMsg').value = '';
+  toast('Mensagem enviada ao master.', 'ok');
+  goto('login');
+}
+
+function logout() { logAct('Logout'); current = null; updateStatus(); goto('home'); toast('Você saiu.', 'info'); }
+
+// ============== CLIENT AREA ==============
+async function loadClient() {
+  document.getElementById('cliName').textContent = current.email;
+  document.getElementById('cliRoleBadge').innerHTML = `<span class="badge b-${current.role}">${current.role.toUpperCase()}</span>`;
+  setAvatar('cliAvatar', current.email, true);
+  document.getElementById('cliLast').textContent = current.lastLogin || '-';
+  document.getElementById('cliLast').style.fontSize = '13px';
+  document.getElementById('cliLogins').textContent = current.logins || 0;
+  const ip = await getIP();
+  current.ip = ip; DB.save(db);
+  document.getElementById('cliIP').textContent = ip;
+  document.getElementById('cliIP').style.fontSize = '15px';
+  initGame();
+}
+function changeMyPass() {
+  const np = document.getElementById('newPassSelf').value;
+  if (!np || np.length < 4) return toast('Senha deve ter pelo menos 4 caracteres', 'err');
+  current.pass = np;
+  logAct('Mudou própria senha');
+  DB.save(db);
+  document.getElementById('newPassSelf').value = '';
+  checkStrength('');
+  toast('Senha atualizada!', 'ok');
+}
+
+// ============== MINECRAFT 2D ==============
+const BLOCKS = {
+  grass: { bg:'#4a8b3a', label:'Grama' },
+  dirt:  { bg:'#8B4513', label:'Terra' },
+  stone: { bg:'#7a7a7a', label:'Pedra' },
+  wood:  { bg:'#6b4423', label:'Madeira' },
+  sand:  { bg:'#EDC9AF', label:'Areia' },
+  water: { bg:'#3498db', label:'Água' }
+};
+const TILE = 32;
+let selBlock = 'grass';
+let world = JSON.parse(localStorage.getItem('mcWorld') || '[]');
+function initGame() {
+  const pal = document.getElementById('palette');
+  pal.innerHTML = '';
+  Object.keys(BLOCKS).forEach((k,i) => {
+    const d = document.createElement('div');
+    d.style.background = BLOCKS[k].bg;
+    d.className = k === selBlock ? 'sel' : '';
+    d.title = BLOCKS[k].label + ' (tecla ' + (i+1) + ')';
+    d.innerHTML = `<span class="key">${i+1}</span>${BLOCKS[k].label}`;
+    d.onclick = () => { selBlock = k; initGame(); };
+    pal.appendChild(d);
+  });
+  renderGame();
+}
+function renderGame() {
+  const g = document.getElementById('game');
+  g.innerHTML = '';
+  g.onmousedown = (e) => {
+    const r = g.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / TILE) * TILE;
+    const y = Math.floor((e.clientY - r.top) / TILE) * TILE;
+    const i = world.findIndex(b => b.x === x && b.y === y);
+    if (e.button === 2 || i >= 0 && e.button === 0 && world[i].t === selBlock) {
+      if (i >= 0) world.splice(i, 1);
+    } else {
+      if (i >= 0) world[i].t = selBlock;
+      else world.push({ x, y, t: selBlock });
+    }
+    localStorage.setItem('mcWorld', JSON.stringify(world));
+    renderGame();
+  };
+  world.forEach(b => {
+    const d = document.createElement('div');
+    d.className = 'block';
+    d.style.left = b.x + 'px'; d.style.top = b.y + 'px';
+    d.style.background = BLOCKS[b.t]?.bg || '#000';
+    d.style.boxShadow = 'inset 0 -3px 0 rgba(0,0,0,.2), inset 0 3px 0 rgba(255,255,255,.1)';
+    g.appendChild(d);
+  });
+  document.getElementById('blockCount').textContent = world.length;
+}
+function clearGame() {
+  if (!confirm('Limpar todo o mundo?')) return;
+  world = []; localStorage.setItem('mcWorld', '[]'); renderGame();
+}
+function fillGround() {
+  const g = document.getElementById('game');
+  const w = g.clientWidth;
+  const cols = Math.floor(w / TILE);
+  const y = Math.floor(480 / TILE) * TILE - TILE;
+  for (let i=0;i<cols;i++){
+    const x = i*TILE;
+    if (!world.find(b=>b.x===x && b.y===y)) world.push({x,y,t:'grass'});
+    if (!world.find(b=>b.x===x && b.y===y+TILE)) world.push({x,y:y+TILE,t:'dirt'});
+  }
+  localStorage.setItem('mcWorld', JSON.stringify(world));
+  renderGame();
+}
+document.addEventListener('keydown', e => {
+  if (document.getElementById('page-client').classList.contains('hidden')) return;
+  const keys = Object.keys(BLOCKS);
+  const n = parseInt(e.key);
+  if (n >= 1 && n <= keys.length) { selBlock = keys[n-1]; initGame(); }
+});
+
+// ============== ADMIN PANEL ==============
+function loadAdmin() {
+  document.getElementById('admName').textContent = current.email;
+  document.getElementById('admBadge').innerHTML = `<span class="badge b-${current.role}">${current.role.toUpperCase()}</span>`;
+  setAvatar('admAvatar', current.email, true);
+  const sel = document.getElementById('cRole');
+  Array.from(sel.options).forEach(o => { o.style.display = canCreate(o.value) ? '' : 'none'; });
+  renderUsers(); renderReqs(); renderSupport(); renderLog();
+  updateCounts();
+}
+function updateCounts(){
+  const r = document.getElementById('cnt-reqs'), s = document.getElementById('cnt-sup');
+  r.textContent = db.requests.length; r.classList.toggle('hidden', !db.requests.length);
+  s.textContent = db.support.length; s.classList.toggle('hidden', !db.support.length);
+}
+function admTab(t) {
+  ['users','create','reqs','sup','log','backup'].forEach(x => {
+    document.getElementById('tab-'+x).classList.add('hidden');
+    document.getElementById('t-'+x).classList.remove('active');
+  });
+  document.getElementById('tab-'+t).classList.remove('hidden');
+  document.getElementById('t-'+t).classList.add('active');
+}
+
+function canResetPass(targetRole) {
+  if (current.role === 'master') return true;
+  if (current.role === 'admin') return targetRole !== 'master';
+  if (current.role === 'editor') return targetRole === 'cliente' || targetRole === 'editor';
+  return false;
+}
+function canDelete() { return current.role === 'master'; }
+function canChangeRole() { return current.role === 'master'; }
+function canBlock() { return current.role === 'master'; }
+function canCreate(role) {
+  if (current.role === 'master') return true;
+  if (current.role === 'admin') return role !== 'master';
+  return false;
+}
+function canSeePass() { return current.role === 'master'; }
+
+function renderUsers() {
+  const tb = document.getElementById('usersBody');
+  const q = (document.getElementById('userSearch')?.value || '').toLowerCase();
+  tb.innerHTML = '';
+  db.users.forEach((u, i) => {
+    if (q && !u.email.includes(q) && !u.role.includes(q)) return;
+    const tr = document.createElement('tr');
+    const passCell = canSeePass() ? `<code>${u.pass}</code>` : '••••••';
+    const roleCell = canChangeRole()
+      ? `<select onchange="changeRole(${i}, this.value)" style="padding:4px">
+          ${['cliente','editor','admin','master'].map(r => `<option ${u.role===r?'selected':''} value="${r}">${r}</option>`).join('')}
+         </select>`
+      : `<span class="badge b-${u.role}">${u.role}</span>`;
+    let actions = '';
+    if (canResetPass(u.role) && u.email !== current.email) actions += `<button class="small" onclick="resetPass(${i})">🔑</button>`;
+    if (canBlock() && u.email !== current.email && u.role !== 'master') {
+      actions += u.blocked
+        ? ` <button class="small" onclick="toggleBlock(${i})" title="Desbloquear">✅</button>`
+        : ` <button class="small danger" onclick="toggleBlock(${i})" title="Bloquear">🚫</button>`;
+    }
+    if (canDelete() && u.email !== current.email) actions += `<button class="small danger" onclick="delUser(${i})">🗑️</button>`;
+    const statusCell = u.blocked
+      ? `<span class="badge b-block">BLOCK</span>`
+      : `<span class="badge b-cliente">ATIVO</span>`;
+    if (u.blocked) tr.classList.add('blocked-row');
+    tr.innerHTML = `<td>${avatar(u.email)}</td><td>${u.email}</td><td>${roleCell}</td><td>${statusCell}</td><td>${passCell}</td><td>${u.ip||'-'}</td><td>${u.logins||0}</td><td>${actions}</td>`;
+    tb.appendChild(tr);
+  });
+}
+function toggleBlock(i) {
+  if (!canBlock()) return toast('Apenas master pode bloquear', 'err');
+  const u = db.users[i];
+  if (u.role === 'master') return toast('Não é possível bloquear um master', 'err');
+  u.blocked = !u.blocked;
+  logAct((u.blocked ? 'Bloqueou' : 'Desbloqueou') + ' usuário ' + u.email);
+  DB.save(db);
+  toast(u.blocked ? '🚫 ' + u.email + ' bloqueado' : '✅ ' + u.email + ' desbloqueado', u.blocked ? 'err' : 'ok');
+  renderUsers();
+}
+function resetPass(i) {
+  const np = prompt('Nova senha para ' + db.users[i].email);
+  if (!np) return;
+  db.users[i].pass = np;
+  logAct('Resetou senha de ' + db.users[i].email);
+  DB.save(db); toast('Senha resetada', 'ok'); renderUsers();
+}
+function delUser(i) {
+  if (!confirm('Deletar ' + db.users[i].email + '?')) return;
+  logAct('Deletou usuário ' + db.users[i].email);
+  db.users.splice(i, 1); DB.save(db); renderUsers();
+}
+function changeRole(i, r) {
+  logAct(`Mudou ${db.users[i].email} para ${r}`);
+  db.users[i].role = r; DB.save(db); renderUsers();
+}
+function createUser() {
+  const e = document.getElementById('cEmail').value.trim().toLowerCase();
+  const p = document.getElementById('cPass').value;
+  const r = document.getElementById('cRole').value;
+  if (!e || !p) return toast('Preencha tudo', 'err');
+  if (!canCreate(r)) return toast('Sem permissão para criar essa categoria', 'err');
+  if (db.users.find(x => x.email === e)) return toast('Email já existe', 'err');
+  db.users.push({ email: e, pass: p, role: r, ip: '', logins:0, lastLogin:null });
+  logAct(`Criou ${r}: ${e}`);
+  DB.save(db);
+  document.getElementById('cEmail').value = ''; document.getElementById('cPass').value = '';
+  toast('Usuário criado!', 'ok'); renderUsers();
+}
+function renderReqs() {
+  const b = document.getElementById('reqsBody');
+  if (!db.requests.length) { b.innerHTML = '<p class="muted">Nenhuma solicitação.</p>'; updateCounts(); return; }
+  b.innerHTML = db.requests.map((r,i) =>
+    `<div class="legend"><b>${r.email}</b> <span class="muted">— ${r.date}</span><br><button class="small" onclick="atender(${i})">🔑 Resetar senha</button> <button class="small danger" onclick="descartar(${i})">Descartar</button></div>`
+  ).join(''); updateCounts();
+}
+function atender(i) {
+  const u = db.users.find(x => x.email === db.requests[i].email);
+  if (!u) { db.requests.splice(i,1); DB.save(db); return renderReqs(); }
+  if (!canResetPass(u.role)) return toast('Sem permissão', 'err');
+  const np = prompt('Nova senha para ' + u.email);
+  if (!np) return;
+  u.pass = np; db.requests.splice(i, 1);
+  logAct('Atendeu solicitação de ' + u.email);
+  DB.save(db); renderReqs(); renderUsers();
+  toast('Senha resetada', 'ok');
+}
+function descartar(i) { db.requests.splice(i,1); DB.save(db); renderReqs(); }
+function renderSupport() {
+  const b = document.getElementById('supBody');
+  if (!db.support.length) { b.innerHTML = '<p class="muted">Sem mensagens.</p>'; updateCounts(); return; }
+  b.innerHTML = db.support.map((s,i) =>
+    `<div class="legend"><b>${s.from}</b> <span class="muted">— ${s.date}</span><br>${s.msg.replace(/</g,'&lt;')}<br><button class="small danger" onclick="delSup(${i})">Apagar</button></div>`
+  ).join(''); updateCounts();
+}
+function delSup(i) { db.support.splice(i,1); DB.save(db); renderSupport(); }
+
+function renderLog() {
+  const b = document.getElementById('logBody');
+  if (!db.log.length) { b.innerHTML = '<p class="muted">Log vazio.</p>'; return; }
+  b.innerHTML = '<div style="max-height:400px;overflow-y:auto">' + db.log.map(l =>
+    `<div style="padding:8px;border-bottom:1px solid var(--border);font-size:13px"><b>${l.who}</b> <span class="muted">${l.date}</span><br>${l.action}</div>`
+  ).join('') + '</div>';
+}
+function clearLog(){ if(confirm('Limpar log?')){ db.log=[]; DB.save(db); renderLog(); } }
+
+// ============== BACKUP ==============
+function exportDB() {
+  const blob = new Blob([JSON.stringify(db,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'meusite-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('Backup exportado!', 'ok');
+}
+function importDB(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (!d.users) throw 0;
+      if (!confirm('Substituir todos os dados pelo backup?')) return;
+      db = d; DB.save(db); logAct('Importou backup');
+      toast('Backup restaurado!', 'ok'); loadAdmin();
+    } catch { toast('Arquivo inválido', 'err'); }
+  };
+  r.readAsText(f);
+}
+function resetDB() {
+  if (!confirm('APAGAR TUDO e recomeçar?')) return;
+  if (!confirm('Tem certeza absoluta? Esta ação é irreversível!')) return;
+  localStorage.removeItem('siteDB'); localStorage.removeItem('mcWorld');
+  db = DB.load(); current = null;
+  toast('Tudo resetado', 'info'); goto('home');
+}
+
+// ============== TOAST ==============
+function toast(t, k) {
+  const c = document.getElementById('toasts');
+  const d = document.createElement('div');
+  d.className = 'toast ' + (k||'info');
+  d.textContent = t;
+  c.appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; d.style.transform='translateX(20px)'; d.style.transition='all .3s'; }, 2700);
+  setTimeout(() => d.remove(), 3000);
+}
+
+// ============== INIT ==============
+if (rem) { document.getElementById('loginEmail').value = rem; document.getElementById('rememberMe').checked = true; }
+goto('home');
+</script>
+</body>
+</html>
